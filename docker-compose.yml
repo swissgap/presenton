@@ -1,9 +1,25 @@
-services:  
-  production:
-    # image: ghcr.io/presenton/presenton:latest
-    build:
-      context: .
-      dockerfile: Dockerfile
+services:
+  # --- External services (Redis, PostgreSQL, Ollama) ---
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: presenton
+      POSTGRES_USER: presenton
+      POSTGRES_PASSWORD: presenton
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
     deploy:
       resources:
         reservations:
@@ -11,10 +27,19 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [gpu]
-    ports:  
-      # You can replace 5000 with any other port number of your choice to run Presenton on a different port number.
-      - "5000:80"
-    volumes:  
+    volumes:
+      - ollama_data:/root/.ollama
+
+  # --- Application ---
+  production:
+    # image: ghcr.io/presenton/presenton:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      # You can replace 5000 with any other port number of your choice
+      - "5000:8080"
+    volumes:
       - ./user_data:/app/user_data
     environment:
       - CAN_CHANGE_KEYS=${CAN_CHANGE_KEYS}
@@ -23,20 +48,21 @@ services:
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
       - OLLAMA_MODEL=${OLLAMA_MODEL}
       - PEXELS_API_KEY=${PEXELS_API_KEY}
+      - OLLAMA_HOST=http://ollama:11434
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - DATABASE_URL=postgresql://presenton:presenton@postgres:5432/presenton
+    depends_on:
+      - redis
+      - postgres
+      - ollama
 
   development:
     build:
       context: .
       dockerfile: Dockerfile.dev
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
     ports:
-      - "5000:80" 
+      - "5000:8080"
       - "3000:3000"
       - "8000:8000"
     volumes:
@@ -49,6 +75,18 @@ services:
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
       - OLLAMA_MODEL=${OLLAMA_MODEL}
       - PEXELS_API_KEY=${PEXELS_API_KEY}
+      - OLLAMA_HOST=http://ollama:11434
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - DATABASE_URL=postgresql://presenton:presenton@postgres:5432/presenton
       - LANGCHAIN_TRACING_V2=${LANGCHAIN_TRACING_V2}
       - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY}
       - LANGCHAIN_PROJECT=${LANGCHAIN_PROJECT}
+    depends_on:
+      - redis
+      - postgres
+      - ollama
+
+volumes:
+  pgdata:
+  ollama_data:

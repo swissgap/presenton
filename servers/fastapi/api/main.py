@@ -12,7 +12,8 @@ from api.utils.utils import is_ollama_selected, update_env_with_user_config
 
 can_change_keys = os.getenv("CAN_CHANGE_KEYS") != "false"
 
-# Ollama model download
+# Ollama model pull on startup (only when Ollama is selected and keys are fixed)
+# Ollama can be an external service — set OLLAMA_HOST env var to connect to it
 if not can_change_keys and is_ollama_selected():
     ollama_model = os.getenv("OLLAMA_MODEL")
     pexels_api_key = os.getenv("PEXELS_API_KEY")
@@ -22,17 +23,21 @@ if not can_change_keys and is_ollama_selected():
     if ollama_model not in SUPPORTED_OLLAMA_MODELS:
         raise Exception(f"Model {ollama_model} is not supported")
 
-    print("-" * 50)
-    print("Pulling model: ", ollama_model)
-    for event in ollama.pull(ollama_model, stream=True):
-        print(event)
-    print("Pulled model: ", ollama_model)
-    print("-" * 50)
+    try:
+        print("-" * 50)
+        print("Pulling model: ", ollama_model)
+        for event in ollama.pull(ollama_model, stream=True):
+            print(event)
+        print("Pulled model: ", ollama_model)
+        print("-" * 50)
+    except Exception as e:
+        print(f"Warning: Could not pull Ollama model: {e}")
+        print("Make sure OLLAMA_HOST is set correctly if using an external Ollama service")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    os.makedirs(os.getenv("APP_DATA_DIRECTORY"), exist_ok=True)
+    os.makedirs(os.getenv("APP_DATA_DIRECTORY", "/app/user_data"), exist_ok=True)
     SQLModel.metadata.create_all(sql_engine)
     yield
 

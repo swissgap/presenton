@@ -10,8 +10,24 @@ from langchain_community.embeddings.fastembed import FastEmbedEmbeddings
 import fastembed
 
 
+def _get_vectorstore_path() -> str:
+    """Get writable path for icons vectorstore.
+
+    In non-root / containerized environments the assets/ directory may be
+    read-only, so we write the generated vectorstore to a writable cache
+    directory instead (controlled via VECTORSTORE_CACHE_DIR or
+    APP_DATA_DIRECTORY).
+    """
+    cache_dir = os.getenv(
+        "VECTORSTORE_CACHE_DIR",
+        os.path.join(os.getenv("APP_DATA_DIRECTORY", "/app/user_data"), ".cache"),
+    )
+    os.makedirs(cache_dir, exist_ok=True)
+    return os.path.join(cache_dir, "icons_vectorstore.json")
+
+
 def get_icons_vectorstore():
-    vector_store_path = get_resource("assets/icons_vectorstore.json")
+    vector_store_path = _get_vectorstore_path()
 
     embeddings = FastEmbedEmbeddings()
 

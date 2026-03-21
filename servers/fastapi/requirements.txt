@@ -69,6 +69,7 @@ openai==1.78.1
 orjson==3.10.18
 packaging==24.2
 pdfminer.six==20250327
+psycopg2-binary==2.9.10
 pdfplumber==0.11.6
 pillow==11.2.1
 propcache==0.3.1
