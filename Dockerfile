@@ -15,6 +15,8 @@ WORKDIR /app
 ENV APP_DATA_DIRECTORY=/app/user_data
 ENV TEMP_DIRECTORY=/tmp/presenton
 ENV PUPPETEER_CACHE_DIR=/app/.cache/puppeteer
+ENV FASTAPI_PORT=8000
+ENV NEXTJS_PORT=3000
 
 # Ollama is expected as an external service (set OLLAMA_HOST env var)
 # No local ollama installation needed
@@ -44,8 +46,8 @@ WORKDIR /app
 COPY servers/fastapi/ ./servers/fastapi/
 COPY start.js LICENSE NOTICE ./
 
-# Copy nginx configuration
-COPY nginx.conf /etc/nginx/nginx.conf
+# Copy nginx configuration template (envsubst resolves port variables at startup)
+COPY nginx.conf /etc/nginx/nginx.conf.template
 
 # Create non-root user (UID 1001, GID 0 — OpenShift convention)
 # OpenShift runs containers with an arbitrary UID but always GID 0
@@ -73,4 +75,5 @@ EXPOSE 8080
 USER 1001
 
 # Start nginx and application servers (no system service commands)
-CMD ["/bin/bash", "-c", "nginx -g 'daemon on;' && node /app/start.js"]
+# Resolve port variables in nginx config template, then start servers
+CMD ["/bin/bash", "-c", "envsubst '${FASTAPI_PORT} ${NEXTJS_PORT}' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf && nginx -g 'daemon on;' && node /app/start.js"]
