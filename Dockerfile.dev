@@ -14,7 +14,7 @@ WORKDIR /app
 # Set environment variables
 ENV APP_DATA_DIRECTORY=/app/user_data
 ENV TEMP_DIRECTORY=/tmp/presenton
-ENV PUPPETEER_CACHE_DIR=/app/.cache/puppeteer
+ENV PUPPETEER_CACHE_DIR=/home/appuser/.cache/puppeteer
 
 # Ollama is expected as an external service (set OLLAMA_HOST env var)
 # No local ollama installation needed
@@ -39,15 +39,15 @@ RUN groupadd -g 1001 appuser || true && \
     useradd -u 1001 -g 0 -m -d /home/appuser -s /bin/bash appuser
 
 # Set permissions for all writable directories
-RUN mkdir -p /app/user_data /tmp/presenton /app/.cache && \
+RUN mkdir -p /app/user_data /tmp/presenton /home/appuser/.cache && \
     chown -R 1001:0 /app && \
     chmod -R g+rwx /app && \
     chown -R 1001:0 /tmp/presenton && \
     chmod -R g+rwx /tmp/presenton && \
     chown -R 1001:0 /var/lib/nginx /var/log/nginx /etc/nginx && \
     chmod -R g+rwx /var/lib/nginx /var/log/nginx /etc/nginx && \
-    chown -R 1001:0 /app/.cache && \
-    chmod -R g+rwx /app/.cache
+    chown -R 1001:0 /home/appuser/.cache && \
+    chmod -R g+rwx /home/appuser/.cache
 
 # Expose non-privileged ports
 EXPOSE 8080 3000 8000
