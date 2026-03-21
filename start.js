@@ -8,10 +8,12 @@ const nextjsDir = path.join(__dirname, 'servers/nextjs');
 const isDev = process.env.NODE_ENV === 'development';
 const canChangeKeys = process.env.CAN_CHANGE_KEYS !== 'false';
 
-const fastapiPort = 8000;
-const nextjsPort = 3000;
+// Ports are configurable via environment variables
+const fastapiPort = parseInt(process.env.FASTAPI_PORT || '8000', 10);
+const nextjsPort = parseInt(process.env.NEXTJS_PORT || '3000', 10);
 
-const userConfigPath = path.join(process.env.APP_DATA_DIRECTORY, 'userConfig.json');
+const appDataDir = process.env.APP_DATA_DIRECTORY || '/app/user_data';
+const userConfigPath = path.join(appDataDir, 'userConfig.json');
 const userDataDir = path.dirname(userConfigPath);
 
 // Create user_data directory if it doesn't exist
